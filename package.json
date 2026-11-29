@@ -1,7 +1,7 @@
 {
   "name": "@arffornia/nexus_mods",
   "author": "TheGostsniperfr",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Minecraft mod and file sync library (CurseForge, Modrinth, GitHub Releases, external file index) used by the Arffornia launcher and config-updater.",
   "repository": {
     "type": "git",

@@ -23,6 +23,11 @@ export interface NexusModsOptions {
     concurrency?: number;
     /** HTTP timeout and retry settings, applied library-wide (see `configureHttp`). */
     http?: Partial<HttpOptions>;
+    /**
+     * Where GitHub release metadata is cached with its ETag (see `GithubReleasesOptions.cacheDir`).
+     * Default `<gameDir>/.nexus_mods/github-releases`; `null` disables the cache.
+     */
+    githubCacheDir?: string | null;
 }
 import {
     UpdateFailure,
@@ -46,6 +51,7 @@ export class NexusMods {
     private callback: Callback | null;
     private loadFailures: UpdateFailure[] = [];
     private concurrency: number;
+    private githubCacheDir: string | null;
 
     /**
      * Creates an instance of NexusMods.
@@ -62,6 +68,9 @@ export class NexusMods {
             configureHttp(options.http);
         }
         this.gameDir = gameDirPath;
+        this.githubCacheDir = options.githubCacheDir === undefined
+            ? path.join(gameDirPath, ".nexus_mods", "github-releases")
+            : options.githubCacheDir;
         this.modDir = path.join(gameDirPath, modDirName);
         this.callback = callback;
         this.modDirName = modDirName;
@@ -212,7 +221,7 @@ export class NexusMods {
 
             const curseforgeApi = new CurseforgeAPI(this.modDirName);
             const modrinthApi = new ModrinthAPI(this.modDirName);
-            const githubReleasesApi = new GithubReleasesAPI(this.modDirName);
+            const githubReleasesApi = new GithubReleasesAPI(this.modDirName, { cacheDir: this.githubCacheDir });
 
             type Lookup = { source: string; displayName: string; resolve: () => Promise<ModFile> };
             const lookups: Lookup[] = [
@@ -304,4 +313,4 @@ export class NexusMods {
         const indexUrl = new URL("index.json", baseUrl).href;
         await this.loadExternalFiles(baseUrl, await LoadJsonFromUrl(indexUrl));
     }
-}
+}
