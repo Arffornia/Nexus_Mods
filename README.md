@@ -90,7 +90,7 @@ See [modListExample.json](./modListExample.json).
 - GitHub release metadata is cached with its ETag in `<gameDir>/.nexus_mods/github-releases`
   (constructor `options.githubCacheDir`, `null` disables it). Later lookups send `If-None-Match`, and a
   304 does not count against the unauthenticated limit of 60 requests per hour. When the limit is used
-  up, the cached metadata is used; with no cache the lookup fails with a `GithubRateLimitError`
+  up, the cached metadata is used (for `tag: "latest"` that can be an older release); with no cache the lookup fails with a `GithubRateLimitError`
   (`retryable: true`, `resetAt`), recorded as a `lookup` failure, so unregistered mods are not deleted.
 
 ### External files

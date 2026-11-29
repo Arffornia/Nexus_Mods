@@ -64,12 +64,13 @@ function rateLimitResetOf(err: unknown): Date | null | undefined {
     if (!isRateLimited) {
         return undefined;
     }
-    const resetSeconds = Number(header(response, 'x-ratelimit-reset'));
-    if (Number.isFinite(resetSeconds) && resetSeconds > 0) {
-        return new Date(resetSeconds * 1000);
-    }
+    // For a secondary limit, retry-after is the real wait; x-ratelimit-reset is the primary window.
     const retryAfter = Number(header(response, 'retry-after'));
-    return Number.isFinite(retryAfter) ? new Date(Date.now() + retryAfter * 1000) : null;
+    if (header(response, 'retry-after') !== undefined && Number.isFinite(retryAfter)) {
+        return new Date(Date.now() + retryAfter * 1000);
+    }
+    const resetSeconds = Number(header(response, 'x-ratelimit-reset'));
+    return Number.isFinite(resetSeconds) && resetSeconds > 0 ? new Date(resetSeconds * 1000) : null;
 }
 
 export class GithubReleasesAPI {
@@ -99,7 +100,9 @@ export class GithubReleasesAPI {
         }
         try {
             const cached = JSON.parse(fs.readFileSync(file, 'utf8')) as CachedRelease;
-            return cached.url === releaseUrl && Array.isArray(cached.assets) ? cached : null;
+            const isValid = cached.url === releaseUrl && typeof cached.etag === 'string' && Array.isArray(cached.assets)
+                && cached.assets.every(a => typeof a?.name === 'string' && typeof a?.browser_download_url === 'string');
+            return isValid ? cached : null;
         } catch {
             return null;
         }
@@ -110,12 +113,13 @@ export class GithubReleasesAPI {
         if (!file) {
             return;
         }
+        const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
         try {
             fs.mkdirSync(path.dirname(file), { recursive: true });
-            const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
             fs.writeFileSync(tmp, JSON.stringify(entry));
             fs.renameSync(tmp, file);
         } catch (err) {
+            fs.rmSync(tmp, { force: true });
             console.warn(`Could not cache GitHub release metadata for ${entry.url}:`, err);
         }
     }
