@@ -88,10 +88,13 @@ See [modListExample.json](./modListExample.json).
 - `tag: "latest"` resolves the latest GitHub release. GitHub assets are hash-checked with the release
   `sha256` digest when GitHub provides one, otherwise they are re-downloaded on every update.
 - GitHub release metadata is cached with its ETag in `<gameDir>/.nexus_mods/github-releases`
-  (constructor `options.githubCacheDir`, `null` disables it). Later lookups send `If-None-Match`, and a
-  304 does not count against the unauthenticated limit of 60 requests per hour. When the limit is used
-  up, the cached metadata is used (for `tag: "latest"` that can be an older release); with no cache the lookup fails with a `GithubRateLimitError`
-  (`retryable: true`, `resetAt`), recorded as a `lookup` failure, so unregistered mods are not deleted.
+  (constructor `options.githubCacheDir`, `null` disables it). Later lookups send `If-None-Match`; an
+  unchanged release answers 304 with no body. Without authentication a 304 still counts against the
+  limit of 60 requests per hour, so the cache is what keeps a launch working once the limit is used up:
+  the cached metadata is then used (for `tag: "latest"` that can be an older release). With no cache the
+  lookup fails with a `GithubRateLimitError` (`retryable: true`, `resetAt`), recorded as a `lookup`
+  failure, so unregistered mods are not deleted. Assets of the same release looked up together share
+  one request.
 
 ### External files
 External files are listed in an [`index.json`](./externalFiles/index.json) (`path`, `hash` (SHA1), `override`)

@@ -23,8 +23,8 @@ interface CachedRelease {
 export interface GithubReleasesOptions {
     /**
      * Directory where release metadata is cached with its ETag. Later lookups send
-     * `If-None-Match`, and GitHub does not count a 304 against the rate limit. When the
-     * rate limit is reached, the cached metadata is used instead. Default: no cache.
+     * `If-None-Match`. Unauthenticated 304s still count against the rate limit; when the
+     * limit is reached, the cached metadata is used instead. Default: no cache.
      */
     cacheDir?: string | null;
 }
