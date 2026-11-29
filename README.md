@@ -87,6 +87,11 @@ See [modListExample.json](./modListExample.json).
 - `loadModsFromJson(jsonString)` parses a list already in memory; `loadModsFromJsonUrl(url)` fetches it.
 - `tag: "latest"` resolves the latest GitHub release. GitHub assets are hash-checked with the release
   `sha256` digest when GitHub provides one, otherwise they are re-downloaded on every update.
+- GitHub release metadata is cached with its ETag in `<gameDir>/.nexus_mods/github-releases`
+  (constructor `options.githubCacheDir`, `null` disables it). Later lookups send `If-None-Match`, and a
+  304 does not count against the unauthenticated limit of 60 requests per hour. When the limit is used
+  up, the cached metadata is used; with no cache the lookup fails with a `GithubRateLimitError`
+  (`retryable: true`, `resetAt`), recorded as a `lookup` failure, so unregistered mods are not deleted.
 
 ### External files
 External files are listed in an [`index.json`](./externalFiles/index.json) (`path`, `hash` (SHA1), `override`)
