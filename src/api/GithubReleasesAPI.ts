@@ -75,6 +75,8 @@ function rateLimitResetOf(err: unknown): Date | null | undefined {
 export class GithubReleasesAPI {
     private modDir: string;
     private cacheDir: string | null;
+    // Several assets of one release are looked up concurrently: share one request per release URL.
+    private inFlight = new Map<string, Promise<ReleaseAsset[]>>();
     private readonly apiBaseUrl: string = "https://api.github.com";
 
     constructor(modDirName: string = "mods", options: GithubReleasesOptions = {}) {
@@ -187,7 +189,12 @@ export class GithubReleasesAPI {
         }
 
         try {
-            const assets = await this.fetchAssets(releaseUrl);
+            let pending = this.inFlight.get(releaseUrl);
+            if (!pending) {
+                pending = this.fetchAssets(releaseUrl).finally(() => this.inFlight.delete(releaseUrl));
+                this.inFlight.set(releaseUrl, pending);
+            }
+            const assets = await pending;
 
             const mainAsset = assets.find(asset => asset.name === assetName);
             if (!mainAsset) {

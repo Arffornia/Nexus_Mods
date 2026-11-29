@@ -89,6 +89,18 @@ describe("GitHub Releases rate limit and ETag cache", () => {
         await expect(result).rejects.not.toBeInstanceOf(GithubRateLimitError);
     });
 
+    it("asks GitHub once for concurrent lookups of the same release", async () => {
+        let calls = 0;
+        nock(GH_API).get(RELEASE).times(2).reply(() => { calls++; return [200, {
+            assets: [...release("C").assets, { name: "e.jar", browser_download_url: `${CDN}/e.jar`, digest: null }],
+        }]; });
+        const api = new GithubReleasesAPI("mods", { cacheDir });
+
+        await Promise.all([api.getModFile("o", "r", "edge", "c.jar"), api.getModFile("o", "r", "edge", "e.jar")]);
+
+        expect(calls).toBe(1);
+    });
+
     it("works without a cache directory, as before", async () => {
         nock(GH_API).get(RELEASE).reply(200, release("C"), { ETag: ETAG });
 
